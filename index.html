@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PetTraining - AI智能宠物训练助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Noto Sans SC', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+        
+        .gradient-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .gradient-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .training-card {
+            transition: all 0.3s ease;
+        }
+        
+        .training-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+        }
+        
+        .camera-view {
+            background: #1a1a1a;
+            border-radius: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .camera-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .pose-skeleton {
+            position: absolute;
+            inset: 0;
+            opacity: 0.7;
+        }
+        
+        .progress-ring {
+            transition: stroke-dashoffset 0.5s ease;
+        }
+        
+        .paw-tap {
+            animation: pawTap 1s ease-in-out infinite;
+        }
+        
+        @keyframes pawTap {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 430px;
+            background: white;
+            border-top: 1px solid #e5e5e5;
+            z-index: 100;
+        }
+        
+        .course-progress {
+            height: 8px;
+            border-radius: 4px;
+            background: #e5e7eb;
+            overflow: hidden;
+        }
+        
+        .course-progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s ease;
+        }
+        
+        .achievement-badge {
+            animation: shine 2s ease-in-out infinite;
+        }
+        
+        @keyframes shine {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.2); }
+        }
+        
+        .streak-flame {
+            animation: flicker 0.5s ease-in-out infinite alternate;
+        }
+        
+        @keyframes flicker {
+            0% { transform: scale(1) rotate(-2deg); }
+            100% { transform: scale(1.05) rotate(2deg); }
+        }
+    </style>
+</head>
+<body class="pb-20">
+    <!-- Header -->
+    <header class="bg-white px-4 py-4 border-b border-gray-100">
+        <div class="max-w-[430px] mx-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-2">
+                    <div class="w-10 h-10 gradient-primary rounded-xl flex items-center justify-center">
+                        <span class="text-white text-xl">🎓</span>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg text-gray-800">PetTraining</h1>
+                        <p class="text-xs text-gray-500">AI智能训练</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="flex items-center space-x-1 bg-orange-50 px-3 py-1 rounded-full">
+                        <span class="text-xl streak-flame">🔥</span>
+                        <span class="font-bold text-orange-500">7</span>
+                        <span class="text-xs text-gray-500">天连续</span>
+                    </div>
+                    <button>
+                        <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- User Stats -->
+            <div class="flex items-center justify-between bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl p-4">
+                <div class="flex items-center space-x-4">
+                    <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=100&h=100&fit=crop" 
+                         class="w-14 h-14 rounded-full object-cover border-3 border-white shadow">
+                    <div>
+                        <p class="font-bold text-gray-800">Max 主人</p>
+                        <p class="text-xs text-gray-500">金牌训宠师</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div>
+                        <p class="font-bold text-gray-800">42</p>
+                        <p class="text-xs text-gray-500">训练天数</p>
+                    </div>
+                    <div>
+                        <p class="font-bold text-gray-800">156</p>
+                        <p class="text-xs text-gray-500">完成课程</p>
+                    </div>
+                    <div>
+                        <p class="font-bold text-gray-800">98%</p>
+                        <p class="text-xs text-gray-500">成功率</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-[430px] mx-auto px-4 py-4">
+        
+        <!-- AI Camera Training -->
+        <section class="mb-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-gray-800">AI实时训练</h2>
+                <span class="text-xs text-purple-500 font-semibold">动作识别精度 98%</span>
+            </div>
+            <div class="camera-view aspect-[4/3]">
+                <!-- Simulated camera feed -->
+                <div class="absolute inset-0 bg-gradient-to-br from-gray-800 to-gray-900">
+                    <img src="https://images.unsplash.com/photo-1558929996-da64ba858215?w=800&h=600&fit=crop" 
+                         class="w-full h-full object-cover opacity-80">
+                </div>
+                
+                <!-- AI Pose Overlay -->
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <div class="relative">
+                        <!-- Dog skeleton overlay -->
+                        <svg class="w-48 h-48 text-green-400 opacity-70" viewBox="0 0 100 100">
+                            <!-- Head -->
+                            <circle cx="50" cy="20" r="12" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <!-- Body -->
+                            <line x1="50" y1="32" x2="50" y2="60" stroke="currentColor" stroke-width="2"/>
+                            <!-- Legs -->
+                            <line x1="50" y1="40" x2="30" y2="70" stroke="currentColor" stroke-width="2"/>
+                            <line x1="50" y1="40" x2="70" y2="70" stroke="currentColor" stroke-width="2"/>
+                            <line x1="50" y1="60" x2="35" y2="85" stroke="currentColor" stroke-width="2"/>
+                            <line x1="50" y1="60" x2="65" y2="85" stroke="currentColor" stroke-width="2"/>
+                            <!-- Tail -->
+                            <line x1="50" y1="32" x2="80" y2="25" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                        
+                        <!-- Recognition indicator -->
+                        <div class="absolute -top-2 -right-2 bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold flex items-center space-x-1">
+                            <span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>
+                            <span>识别中</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Training prompt -->
+                <div class="absolute bottom-4 left-4 right-4">
+                    <div class="bg-black/60 backdrop-blur-sm rounded-2xl p-4 text-white">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 gradient-success rounded-full flex items-center justify-center">
+                                <span class="text-2xl">✓</span>
+                            </div>
+                            <div class="flex-1">
+                                <p class="font-bold">姿势正确！</p>
+                                <p class="text-sm opacity-80">保持3秒...</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-2xl font-bold">+10</p>
+                                <p class="text-xs opacity-80">积分</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Start button -->
+                <div class="absolute top-4 right-4">
+                    <button class="bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full text-white text-sm font-semibold flex items-center space-x-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <span>开始训练</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Training Courses -->
+        <section class="mb-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-gray-800">推荐课程</h2>
+                <span class="text-xs text-gray-500">查看全部 ›</span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <!-- Course Card 1 -->
+                <div class="training-card bg-white rounded-2xl overflow-hidden shadow-sm">
+                    <div class="h-28 bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center relative">
+                        <span class="text-5xl">🦮</span>
+                        <div class="absolute top-2 right-2 bg-yellow-400 text-yellow-900 text-xs px-2 py-1 rounded-full font-bold">
+                            热门
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <h3 class="font-bold text-gray-800 text-sm">基础服从训练</h3>
+                        <p class="text-xs text-gray-500 mt-1">坐下、趴下、等待</p>
+                        <div class="course-progress mt-2">
+                            <div class="course-progress-fill" style="width: 60%"></div>
+                        </div>
+                        <div class="flex items-center justify-between mt-2">
+                            <span class="text-xs text-gray-400">进度 60%</span>
+                            <span class="text-xs text-gray-400">12/20课时</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Course Card 2 -->
+                <div class="training-card bg-white rounded-2xl overflow-hidden shadow-sm">
+                    <div class="h-28 bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center relative">
+                        <span class="text-5xl">🐕‍🦺</span>
+                        <div class="absolute top-2 right-2 bg-orange-400 text-orange-900 text-xs px-2 py-1 rounded-full font-bold">
+                            新课
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <h3 class="font-bold text-gray-800 text-sm">握手技能训练</h3>
+                        <p class="text-xs text-gray-500 mt-1">建立亲密互动</p>
+                        <div class="course-progress mt-2">
+                            <div class="course-progress-fill" style="width: 25%"></div>
+                        </div>
+                        <div class="flex items-center justify-between mt-2">
+                            <span class="text-xs text-gray-400">进度 25%</span>
+                            <span class="text-xs text-gray-400">5/20课时</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Course Card 3 -->
+                <div class="training-card bg-white rounded-2xl overflow-hidden shadow-sm">
+                    <div class="h-28 bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center">
+                        <span class="text-5xl">🦝</span>
+                    </div>
+                    <div class="p-3">
+                        <h3 class="font-bold text-gray-800 text-sm">行为矫正</h3>
+                        <p class="text-xs text-gray-500 mt-1">纠正不良习惯</p>
+                        <div class="course-progress mt-2">
+                            <div class="course-progress-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between mt-2">
+                            <span class="text-xs text-gray-400">进度 0%</span>
+                            <span class="text-xs text-gray-400">0/15课时</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Course Card 4 -->
+                <div class="training-card bg-white rounded-2xl overflow-hidden shadow-sm">
+                    <div class="h-28 bg-gradient-to-br from-pink-400 to-pink-600 flex items-center justify-center">
+                        <span class="text-5xl">🎾</span>
+                    </div>
+                    <div class="p-3">
+                        <h3 class="font-bold text-gray-800 text-sm">趣味游戏</h3>
+                        <p class="text-xs text-gray-500 mt-1">互动与益智游戏</p>
+                        <div class="course-progress mt-2">
+                            <div class="course-progress-fill" style="width: 80%"></div>
+                        </div>
+                        <div class="flex items-center justify-between mt-2">
+                            <span class="text-xs text-gray-400">进度 80%</span>
+                            <span class="text-xs text-gray-400">8/10课时</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Today's Tasks -->
+        <section class="mb-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-gray-800">今日任务</h2>
+                <span class="text-xs text-gray-500">3/5 完成</span>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-4 shadow-sm">
+                <div class="space-y-3">
+                    <!-- Task 1 - Completed -->
+                    <div class="flex items-center space-x-3 p-3 bg-green-50 rounded-xl">
+                        <button class="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </button>
+                        <div class="flex-1">
+                            <p class="font-semibold text-gray-700 line-through">晨间散步训练 15分钟</p>
+                            <p class="text-xs text-gray-400">已完成 +20积分</p>
+                        </div>
+                        <span class="text-green-500">✓</span>
+                    </div>
+                    
+                    <!-- Task 2 - Completed -->
+                    <div class="flex items-center space-x-3 p-3 bg-green-50 rounded-xl">
+                        <button class="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </button>
+                        <div class="flex-1">
+                            <p class="font-semibold text-gray-700 line-through">坐下命令复习 10次</p>
+                            <p class="text-xs text-gray-400">已完成 +15积分</p>
+                        </div>
+                        <span class="text-green-500">✓</span>
+                    </div>
+                    
+                    <!-- Task 3 - Completed -->
+                    <div class="flex items-center space-x-3 p-3 bg-green-50 rounded-xl">
+                        <button class="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center text-white">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </button>
+                        <div class="flex-1">
+                            <p class="font-semibold text-gray-700 line-through">等待命令学习 5分钟</p>
+                            <p class="text-xs text-gray-400">已完成 +25积分</p>
+                        </div>
+                        <span class="text-green-500">✓</span>
+                    </div>
+                    
+                    <!-- Task 4 - In Progress -->
+                    <div class="flex items-center space-x-3 p-3 bg-blue-50 rounded-xl border-2 border-blue-200">
+                        <button class="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white animate-pulse">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            </svg>
+                        </button>
+                        <div class="flex-1">
+                            <p class="font-semibold text-blue-700">趴下命令训练 10分钟</p>
+                            <p class="text-xs text-blue-500">进行中...</p>
+                        </div>
+                        <span class="text-blue-500 paw-tap">🐾</span>
+                    </div>
+                    
+                    <!-- Task 5 - Pending -->
+                    <div class="flex items-center space-x-3 p-3 bg-gray-50 rounded-xl">
+                        <button class="w-6 h-6 border-2 border-gray-300 rounded-full"></button>
+                        <div class="flex-1">
+                            <p class="font-semibold text-gray-500">晚间游戏时间 20分钟</p>
+                            <p class="text-xs text-gray-400">待完成 +30积分</p>
+                        </div>
+                        <span class="text-xs text-gray-400">19:00</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Progress Chart -->
+        <section class="mb-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-gray-800">训练趋势</h2>
+                <select class="text-xs text-gray-500 bg-transparent border-none">
+                    <option>本周</option>
+                    <option>本月</option>
+                </select>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-4 shadow-sm">
+                <canvas id="progressChart" height="200"></canvas>
+            </div>
+        </section>
+
+        <!-- Achievements -->
+        <section class="mb-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-gray-800">成就徽章</h2>
+                <span class="text-xs text-gray-500">12/28 已解锁</span>
+            </div>
+            
+            <div class="flex space-x-3 overflow-x-auto pb-2">
+                <!-- Achievement 1 -->
+                <div class="flex-shrink-0 text-center achievement-badge">
+                    <div class="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg mb-1">
+                        <span class="text-3xl">🏆</span>
+                    </div>
+                    <p class="text-xs font-semibold text-gray-700">初学者</p>
+                    <p class="text-xs text-gray-400">完成第一个课程</p>
+                </div>
+                
+                <!-- Achievement 2 -->
+                <div class="flex-shrink-0 text-center achievement-badge" style="animation-delay: 0.3s">
+                    <div class="w-16 h-16 bg-gradient-to-br from-blue-400 to-purple-500 rounded-2xl flex items-center justify-center shadow-lg mb-1">
+                        <span class="text-3xl">⭐</span>
+                    </div>
+                    <p class="text-xs font-semibold text-gray-700">连续7天</p>
+                    <p class="text-xs text-gray-400">坚持一周训练</p>
+                </div>
+                
+                <!-- Achievement 3 -->
+                <div class="flex-shrink-0 text-center achievement-badge" style="animation-delay: 0.6s">
+                    <div class="w-16 h-16 bg-gradient-to-br from-green-400 to-emerald-500 rounded-2xl flex items-center justify-center shadow-lg mb-1">
+                        <span class="text-3xl">🎯</span>
+                    </div>
+                    <p class="text-xs font-semibold text-gray-700">技能达人</p>
+                    <p class="text-xs text-gray-400">掌握5项技能</p>
+                </div>
+                
+                <!-- Achievement 4 - Locked -->
+                <div class="flex-shrink-0 text-center opacity-50">
+                    <div class="w-16 h-16 bg-gray-200 rounded-2xl flex items-center justify-center mb-1">
+                        <span class="text-3xl grayscale">🔒</span>
+                    </div>
+                    <p class="text-xs font-semibold text-gray-500">大师</p>
+                    <p class="text-xs text-gray-400">完成全部课程</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Leaderboard -->
+        <section class="mb-6">
+            <div class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl p-5 text-white">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold">排行榜</h3>
+                    <span class="text-xs opacity-80">本周排名</span>
+                </div>
+                
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between bg-white/10 rounded-xl px-4 py-3">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-6 h-6 bg-yellow-400 text-yellow-900 rounded-full flex items-center justify-center text-sm font-bold">1</span>
+                            <span class="font-semibold">宠物达人小李</span>
+                        </div>
+                        <span class="text-sm">2,580积分</span>
+                    </div>
+                    
+                    <div class="flex items-center justify-between bg-white/10 rounded-xl px-4 py-3">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-6 h-6 bg-gray-300 text-gray-700 rounded-full flex items-center justify-center text-sm font-bold">2</span>
+                            <span class="font-semibold">Max主人</span>
+                            <span class="text-xs bg-yellow-400 text-yellow-900 px-2 py-0.5 rounded-full">你</span>
+                        </div>
+                        <span class="text-sm">2,340积分</span>
+                    </div>
+                    
+                    <div class="flex items-center justify-between bg-white/10 rounded-xl px-4 py-3">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-6 h-6 bg-orange-400 text-orange-900 rounded-full flex items-center justify-center text-sm font-bold">3</span>
+                            <span class="font-semibold">训犬师阿华</span>
+                        </div>
+                        <span class="text-sm">2,120积分</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Tab Bar -->
+    <nav class="tab-bar">
+        <div class="grid grid-cols-5 py-2">
+            <button class="flex flex-col items-center py-2 text-purple-600">
+                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                </svg>
+                <span class="text-xs mt-1">首页</span>
+            </button>
+            <button class="flex flex-col items-center py-2 text-gray-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+                <span class="text-xs mt-1">课程</span>
+            </button>
+            <button class="flex flex-col items-center py-2 text-gray-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span class="text-xs mt-1">训练</span>
+            </button>
+            <button class="flex flex-col items-center py-2 text-gray-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                <span class="text-xs mt-1">数据</span>
+            </button>
+            <button class="flex flex-col items-center py-2 text-gray-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                </svg>
+                <span class="text-xs mt-1">我的</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // Initialize progress chart
+        const ctx = document.getElementById('progressChart');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    datasets: [{
+                        label: '训练积分',
+                        data: [65, 78, 90, 85, 95, 110, 120],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: '训练时长(分钟)',
+                        data: [20, 25, 30, 28, 35, 45, 50],
+                        borderColor: '#38ef7d',
+                        backgroundColor: 'rgba(56, 239, 125, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
